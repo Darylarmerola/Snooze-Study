@@ -1,0 +1,66 @@
+<!-- Login and registration screens are shown before the user signs in. -->
+<div class="auth-wrap" *ngIf="!user">
+  <section class="auth-card">
+    <div class="brand-mark">☾</div><h1>SnoozeStudy</h1><p class="muted">Study smarter. Sleep better.</p>
+    <div class="auth-tabs"><button (click)="page='Login'" [class.active]="page!=='Register'">Log in</button><button (click)="page='Register'" [class.active]="page==='Register'">Register</button></div>
+    <form *ngIf="page!=='Register'" (ngSubmit)="loginUser()">
+      <label>Username</label><input name="username" [(ngModel)]="login.username" required placeholder="Enter your username">
+      <label>Password</label><input name="password" type="password" [(ngModel)]="login.password" required placeholder="Enter your password">
+      <button class="primary full" type="submit">Log in</button>
+    </form>
+    <form *ngIf="page==='Register'" (ngSubmit)="registerUser()">
+      <div class="two"><div><label>First name</label><input name="first" [(ngModel)]="register.first_name" required></div><div><label>Last name</label><input name="last" [(ngModel)]="register.last_name" required></div></div>
+      <label>Username</label><input name="newusername" [(ngModel)]="register.username" required>
+      <label>Password</label><input name="newpassword" type="password" [(ngModel)]="register.password" required placeholder="At least 8 characters">
+      <small class="muted">Use at least 8 characters, one uppercase letter, and one number.</small>
+      <div class="two"><div><label>Age</label><input name="age" type="number" min="1" max="100" [(ngModel)]="register.age"></div><div><label>Gender</label><select name="gender" [(ngModel)]="register.gender"><option>Prefer not to say</option><option>Female</option><option>Male</option><option>Other</option></select></div></div>
+      <button class="primary full" type="submit">Create student account</button>
+    </form>
+    <p class="notice" *ngIf="message">{{message}}</p><p class="error" *ngIf="error">{{error}}</p>
+  </section>
+</div>
+
+<div class="layout" *ngIf="user">
+  <aside class="sidebar">
+    <div class="logo"><div class="logo-icon">☾<sup>zZ</sup></div><strong>Snooze Study</strong></div>
+    <nav *ngIf="user.role==='student'">
+      <button *ngFor="let item of ['Dashboard','My Tasks','Sleep Tracker','Analytics','History','My Profile']" (click)="go(item)" [class.selected]="page===item"><span>{{item==='Dashboard'?'⌂':item==='My Tasks'?'☑':item==='Sleep Tracker'?'☾':item==='Analytics'?'▥':item==='History'?'▦':'♙'}}</span>{{item}}</button>
+    </nav>
+    <nav *ngIf="user.role==='admin'"><button (click)="go('Dashboard')" class="selected"><span>⌂</span>Dashboard</button><button (click)="go('Accounts')"><span>♙</span>Accounts</button></nav>
+    <button class="logout" (click)="logout()"><span>⇥</span>Logout</button>
+    <div class="sidebar-wave"></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><h2>Snooze Study</h2><div class="user-chip"><div class="avatar">{{user.first_name?.charAt(0)}}</div><span>{{user.first_name}} {{user.last_name}}</span><small>{{user.role | titlecase}}</small></div></header>
+    <div class="content">
+      <div class="welcome"><h1>{{user.role==='admin' ? (page==='Accounts' ? 'Student Accounts' : 'Administrator Dashboard') : (page==='Dashboard' ? 'Good day, '+user.first_name+'!' : page)}}</h1><p>{{user.role==='admin' ? 'Manage student accounts and review registration totals.' : 'Here is your academic and sleep overview.'}}</p></div>
+      <div class="notice" *ngIf="message">{{message}}</div><div class="error" *ngIf="error">{{error}}</div>
+
+      <!-- Admin overview: account totals and the complete student account list. -->
+      <section *ngIf="user.role==='admin'">
+        <div class="stat-grid"><article class="stat"><div class="stat-icon">♙</div><div><h2>{{accounts.length}}</h2><p>Total Student Accounts</p><small>Registered students</small></div></article><article class="stat"><div class="stat-icon">▤</div><div><h2>5</h2><p>Administrator Accounts</p><small>System administrators</small></div></article></div>
+        <section class="panel"><div class="panel-head"><h3>Student Accounts</h3><span class="pill">{{accounts.length}} students</span></div><div class="table-wrap"><table><thead><tr><th>Student ID</th><th>Full name</th><th>Username</th><th>Age</th><th>Gender</th><th>Actions</th></tr></thead><tbody><tr *ngFor="let a of accounts"><td>{{a.student_id}}</td><td>{{a.first_name}} {{a.last_name}}</td><td>{{a.username}}</td><td>{{a.age || '—'}}</td><td>{{a.gender || '—'}}</td><td><button class="small-btn" (click)="editAccount(a)">Edit</button> <button class="small-btn danger-btn" (click)="deleteAccount(a.id)">Delete</button></td></tr></tbody></table></div></section>
+      </section>
+
+      <!-- Student dashboard cards and recent tasks. -->
+      <section *ngIf="user.role==='student' && page==='Dashboard'">
+        <div class="stat-grid four"><article class="stat"><div class="stat-icon">▣</div><div><h2>{{stats.total_tasks}}</h2><p>Total Tasks</p><small>{{stats.completed}} completed</small></div></article><article class="stat cyan"><div class="stat-icon">◷</div><div><h2>{{stats.study_hours}} h</h2><p>Study Hours</p><small>Estimated task hours</small></div></article><article class="stat"><div class="stat-icon">☾</div><div><h2>{{stats.sleep_hours}} h</h2><p>Sleep Duration</p><small>Last recorded night</small></div></article><article class="stat mint"><div class="stat-icon">✓</div><div><h2>{{completion}}%</h2><p>Task Completion</p><small>{{stats.completed}} of {{stats.total_tasks}} tasks</small></div></article></div>
+        <div class="two-panels"><section class="panel"><div class="panel-head"><h3>Weekly Study Overview</h3><span class="panel-icon">▥</span></div><div class="chart-placeholder"><div class="bar" style="height:42%"><b>3h</b><span>Mon</span></div><div class="bar" style="height:70%"><b>5h</b><span>Tue</span></div><div class="bar" style="height:55%"><b>4h</b><span>Wed</span></div><div class="bar dark" style="height:85%"><b>6h</b><span>Thu</span></div><div class="bar" style="height:48%"><b>3.5h</b><span>Fri</span></div><div class="bar" style="height:76%"><b>5.5h</b><span>Sat</span></div><div class="bar" style="height:28%"><b>2h</b><span>Sun</span></div></div><small class="muted">Sample visual guide. Your records are shown in Analytics.</small></section>
+        <section class="panel"><div class="panel-head"><h3>Recent Academic Tasks</h3><button class="primary" (click)="go('My Tasks')">＋ Add Task</button></div><div class="task-row" *ngFor="let t of tasks"><span class="check">✓</span><div class="task-info"><b>{{t.task_name}}</b><small>{{t.subject}}</small></div><span class="status">{{t.status}}</span></div><p *ngIf="!tasks.length" class="muted">No tasks yet. Add your first academic task.</p></section></div>
+        <section class="insight"><div class="bulb">♧</div><div><h2>Daily Reminder</h2><p>Keep a healthy balance between study time and sleep. Record your sleep regularly to understand your routine.</p></div><div class="book-art">▤</div></section>
+      </section>
+
+      <!-- Task manager: add, update status, edit, and delete academic tasks. -->
+      <section *ngIf="user.role==='student' && page==='My Tasks'" class="panel"><h3>Add Academic Task</h3><form class="form-grid" (ngSubmit)="addTask()"><div><label>Subject</label><input name="subject" [(ngModel)]="taskForm.subject" required></div><div><label>Task name</label><input name="task" [(ngModel)]="taskForm.task_name" required></div><div><label>Difficulty</label><select name="difficulty" [(ngModel)]="taskForm.difficulty"><option>Easy</option><option>Medium</option><option>Hard</option></select></div><div><label>Deadline</label><input name="deadline" type="date" [(ngModel)]="taskForm.deadline" required></div><div><label>Estimated study hours</label><input name="hours" type="number" min="0.25" step="0.25" [(ngModel)]="taskForm.estimated_hours" required></div><div class="form-action"><button class="primary" type="submit">＋ Save Task</button></div></form><hr><h3>My Academic Tasks</h3><div class="table-wrap"><table><thead><tr><th>Task</th><th>Subject</th><th>Difficulty</th><th>Deadline</th><th>Hours</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr *ngFor="let t of tasks"><td>{{t.task_name}}</td><td>{{t.subject}}</td><td>{{t.difficulty}}</td><td>{{t.deadline}}</td><td>{{t.estimated_hours}}</td><td><button class="small-btn" (click)="changeTask(t)">{{t.status}}</button></td><td><button class="small-btn" (click)="editTask(t)">Edit</button> <button class="small-btn danger-btn" (click)="deleteTask(t.id)">Delete</button></td></tr></tbody></table></div></section>
+
+      <!-- Sleep logger: one record per date; entering the next morning calculates overnight duration. -->
+      <section *ngIf="user.role==='student' && page==='Sleep Tracker'" class="panel"><h3>Record Your Sleep</h3><form class="form-grid" (ngSubmit)="saveSleep()"><div><label>Date you went to bed</label><input name="sleepdate" type="date" [(ngModel)]="sleepForm.sleep_date" required></div><div><label>Bedtime</label><input name="bedtime" type="time" [(ngModel)]="sleepForm.bedtime" required></div><div><label>Wake-up time</label><input name="waketime" type="time" [(ngModel)]="sleepForm.wake_time" required></div><div class="form-action"><button class="primary" type="submit">Save Sleep Record</button></div></form><hr><h3>Sleep Records</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Bedtime</th><th>Wake-up</th><th>Total Sleep</th><th>Action</th></tr></thead><tbody><tr *ngFor="let l of logs"><td>{{l.sleep_date}}</td><td>{{l.bedtime}}</td><td>{{l.wake_time}}</td><td>{{l.duration_hours}} hours</td><td><button class="small-btn danger-btn" (click)="deleteSleep(l.id)">Delete</button></td></tr></tbody></table></div></section>
+
+      <!-- Analytics summarizes study estimates and sleep entries from the last seven days. -->
+      <section *ngIf="user.role==='student' && page==='Analytics'" class="panel"><h3>Workload and Sleep Analytics</h3><p class="muted">Compare the study-hour estimates and sleep duration recorded in your account.</p><div class="analytics-grid"><div><h4>Study records</h4><div *ngFor="let t of tasks" class="metric-row"><span>{{t.day_label}}</span><div class="track"><i [style.width.%]="studyWidth(t.study_hours)"></i></div><b>{{t.study_hours}} h</b></div><p *ngIf="!tasks.length" class="muted">No recent study data.</p></div><div><h4>Sleep records</h4><div *ngFor="let l of logs" class="metric-row"><span>{{l.sleep_date}}</span><div class="track sleep-track"><i [style.width.%]="sleepWidth(l.duration_hours)"></i></div><b>{{l.duration_hours}} h</b></div><p *ngIf="!logs.length" class="muted">No recent sleep data.</p></div></div><p class="tip">Tip: A consistent sleep schedule can support focus and learning. Analytics are descriptive and do not provide medical advice.</p></section>
+
+      <section *ngIf="user.role==='student' && page==='History'" class="panel"><h3>Sleep History</h3><p class="muted">Your most recent daily sleep records.</p><div class="table-wrap"><table><thead><tr><th>Date</th><th>Bedtime</th><th>Wake-up</th><th>Sleep duration</th></tr></thead><tbody><tr *ngFor="let h of history"><td>{{h.sleep_date}}</td><td>{{h.bedtime}}</td><td>{{h.wake_time}}</td><td>{{h.duration_hours}} hours</td></tr></tbody></table></div><p *ngIf="!history.length" class="muted">No history yet.</p></section>
+      <section *ngIf="user.role==='student' && page==='My Profile'" class="panel"><h3>My Profile</h3><form class="form-grid" (ngSubmit)="saveProfile()"><div><label>First name</label><input name="profilefirst" [(ngModel)]="profile.first_name"></div><div><label>Last name</label><input name="profilelast" [(ngModel)]="profile.last_name"></div><div><label>Age</label><input name="profileage" type="number" [(ngModel)]="profile.age"></div><div><label>Gender</label><select name="profilegender" [(ngModel)]="profile.gender"><option>Female</option><option>Male</option><option>Other</option><option>Prefer not to say</option></select></div><div><label>Username</label><input [value]="profile.username" disabled></div><div><label>Student ID</label><input [value]="'STU-'+('00000'+profile.student_number).slice(-5)" disabled></div><div class="form-action"><button class="primary" type="submit">Save Profile</button></div></form></section>
+    </div>
+  </main>
+</div>
