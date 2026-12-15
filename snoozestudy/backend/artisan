@@ -1,0 +1,6 @@
+#!/usr/bin/env php
+<?php
+
+// Lumen command-line entry point (for setup and framework commands).
+$app = require __DIR__.'/bootstrap/app.php';
+$app->runConsole();

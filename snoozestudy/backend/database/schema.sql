@@ -1,4 +1,4 @@
--- SnoozeStudy database schema (MySQL 8+)
+-- SnoozeStudy database schema. Import this file using phpMyAdmin.
 CREATE DATABASE IF NOT EXISTS snoozestudy CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE snoozestudy;
 
